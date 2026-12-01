@@ -1,0 +1,15 @@
+[package]
+name = "schreiber-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Schreiber engine: the session (open project, selection, view, undo) and the command registry: every action is a command"
+
+[lints]
+workspace = true
+
+[dependencies]
+schreiber-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "schreiber"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Schreiber: a writing studio for long projects"
+
+[lints]
+workspace = true
+
+[dependencies]
+schreiber-engine.workspace = true
+schreiber-ui-egui.workspace = true
+eframe.workspace = true
+egui.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { version = "0.30", default-features = false, features = ["x11"] }

@@ -1,0 +1,15 @@
+[package]
+name = "schreiber-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Schreiber core: the project model (binder, documents, metadata, snapshots, targets), project files and compile"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
