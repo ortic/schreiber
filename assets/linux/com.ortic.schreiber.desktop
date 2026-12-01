@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Schreiber
+GenericName=Writing Studio
+Comment=Write long projects in pieces: binder, corkboard, outliner and compile
+Exec={{exec}} %F
+Icon={{icon}}
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=writing;novel;manuscript;screenplay;outline;corkboard;
+StartupWMClass=schreiber

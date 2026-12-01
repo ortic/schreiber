@@ -1,0 +1,161 @@
+name: Release
+
+# Builds packages for every platform and leaves them on a draft GitHub
+# release when a version tag is pushed (see AGENTS.md, Releases).
+#
+#   git tag -a v0.1.0 -m "Schreiber 0.1.0" && git push origin v0.1.0
+#
+# Run by hand (workflow_dispatch) it builds the packages as artifacts only.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PACKAGER_VERSION: "0.11.8"
+
+jobs:
+  package:
+    name: ${{ matrix.platform.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            formats: deb,appimage
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            formats: wix,nsis
+          - name: windows-aarch64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            formats: wix,nsis
+          - name: macos-aarch64
+            os: macos-15
+            target: aarch64-apple-darwin
+            formats: app,dmg
+          - name: macos-x86_64
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+            formats: app,dmg
+    runs-on: ${{ matrix.platform.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.platform.target }}
+
+      - name: Install cargo-packager
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@${{ env.CARGO_PACKAGER_VERSION }}
+
+      # AppImage tooling runs through FUSE on the runner.
+      - name: Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfuse2
+
+      # cargo-packager downloads WiX 3.11, which can't build arm64; 3.14 can.
+      # It takes the WiX it finds in its tools folder.
+      - name: WiX 3.14
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o wix.zip \
+            https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip
+          echo "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31  wix.zip" | sha256sum -c
+          7z x -y -o"$LOCALAPPDATA/.cargo-packager/WixTools" wix.zip > /dev/null
+
+      - name: Build packages
+        shell: bash
+        run: |
+          cargo packager --release -p schreiber \
+            --target ${{ matrix.platform.target }} \
+            --formats ${{ matrix.platform.formats }} \
+            --out-dir "${{ github.workspace }}/dist"
+        env:
+          # Optional signing material.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      # cargo-packager names the .dmg after the product (Schreiber_0.1.0_x64.dmg),
+      # the others after the binary (schreiber_0.1.0_amd64.deb).
+      - name: Name the disk image as the other packages
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          cd dist
+          for f in Schreiber_*.dmg; do
+            mv "$f" "schreiber${f#Schreiber}"
+          done
+
+      - name: Plain binary archive
+        shell: bash
+        run: |
+          ext=""
+          [ "${{ runner.os }}" = "Windows" ] && ext=.exe
+          mkdir -p dist/archive
+          # beforePackagingCommand builds for the runner's own target.
+          cp "target/release/schreiber$ext" "target/release/schreiber-cli$ext" \
+            README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE dist/archive/
+          cd dist/archive
+          name="schreiber-${GITHUB_REF_NAME//\//-}-${{ matrix.platform.name }}"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a "../$name.zip" .
+          else
+            tar czf "../$name.tar.gz" .
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schreiber-${{ matrix.platform.name }}
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.msi
+            dist/*-setup.exe
+            dist/*.dmg
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          draft: true

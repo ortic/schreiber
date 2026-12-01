@@ -44,7 +44,8 @@ fn run(renderer: eframe::Renderer, sample: bool, path: Option<PathBuf>) -> efram
             .with_title("Schreiber")
             .with_app_id("schreiber")
             .with_inner_size([1360.0, 860.0])
-            .with_min_inner_size([760.0, 480.0]),
+            .with_min_inner_size([760.0, 480.0])
+            .with_icon(window_icon()),
         event_loop_builder: x11_on_wslg(),
         ..Default::default()
     };
@@ -62,6 +63,11 @@ fn run(renderer: eframe::Renderer, sample: bool, path: Option<PathBuf>) -> efram
             Ok(Box::new(app))
         }),
     )
+}
+
+fn window_icon() -> egui::IconData {
+    eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/icon/schreiber-256.png"))
+        .expect("embedded icon is a valid PNG")
 }
 
 /// Under WSLg the window opens through X11: WSLg's Wayland compositor

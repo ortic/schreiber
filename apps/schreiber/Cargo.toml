@@ -16,3 +16,56 @@ egui.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 winit = { version = "0.30", default-features = false, features = ["x11"] }
+
+[build-dependencies]
+# The icon and version resource of schreiber.exe (build.rs).
+embed-resource = "3"
+
+# Installers and packages: `cargo packager --release -p schreiber` (see .github/workflows/release.yml).
+[package.metadata.packager]
+productName = "Schreiber"
+identifier = "com.ortic.schreiber"
+publisher = "Remo Laubacher"
+copyright = "Copyright © 2026 Remo Laubacher"
+category = "Productivity"
+description = "A writing studio for long projects"
+longDescription = """
+Schreiber is for novels, scripts and theses: write in pieces, see them as one
+manuscript, rearrange them on a corkboard or in an outline, keep research next
+to the draft and compile it all into one document."""
+homepage = "https://github.com/ortic/schreiber"
+licenseFile = "../../LICENSE-MIT"
+beforePackagingCommand = "cargo package-build"
+outDir = "../../target/packages"
+binariesDir = "../../target/release"
+icons = ["../../assets/icon/schreiber-32.png", "../../assets/icon/schreiber-128.png", "../../assets/icon/schreiber-256.png", "../../assets/icon/schreiber-512.png", "../../assets/icon/schreiber.ico", "../../assets/icon/schreiber.icns"]
+resources = ["../../README.md", "../../CHANGELOG.md", "../../LICENSE-MIT", "../../LICENSE-APACHE"]
+
+[[package.metadata.packager.binaries]]
+path = "schreiber"
+main = true
+
+[[package.metadata.packager.binaries]]
+path = "schreiber-cli"
+
+[package.metadata.packager.deb]
+desktopTemplate = "../../assets/linux/com.ortic.schreiber.desktop"
+section = "editors"
+
+[package.metadata.packager.deb.files]
+"../../assets/linux/com.ortic.schreiber.metainfo.xml" = "usr/share/metainfo/com.ortic.schreiber.metainfo.xml"
+
+[package.metadata.packager.appimage.files]
+"../../assets/linux/com.ortic.schreiber.metainfo.xml" = "usr/share/metainfo/com.ortic.schreiber.metainfo.xml"
+
+[package.metadata.packager.macos]
+minimumSystemVersion = "11.0"
+
+[package.metadata.packager.nsis]
+installerIcon = "../../assets/icon/schreiber.ico"
+installMode = "perMachine"
+
+[package.metadata.packager.wix]
+languages = ["en-US"]
+# cargo-packager's template with arm64; needs WiX 3.14 (see release.yml).
+template = "../../assets/windows/main.wxs"

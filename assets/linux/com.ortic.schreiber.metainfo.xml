@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.ortic.schreiber</id>
+  <name>Schreiber</name>
+  <summary>A writing studio for long projects</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer id="com.ortic">
+    <name>Remo Laubacher</name>
+  </developer>
+  <description>
+    <p>
+      Schreiber is for novels, scripts and theses: write in pieces, see them
+      as one manuscript, rearrange them on a corkboard, keep research next to
+      the draft and compile it all into one document.
+    </p>
+    <ul>
+      <li>Binder of folders and texts with labels, statuses and search</li>
+      <li>Scrivenings, corkboard and outliner views of any folder</li>
+      <li>Synopsis, notes, keywords, word targets and snapshots per text</li>
+      <li>Composition mode, project and session targets</li>
+      <li>Compile to Markdown, HTML or plain text</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">schreiber.desktop</launchable>
+  <url type="homepage">https://github.com/ortic/schreiber</url>
+  <categories>
+    <category>Office</category>
+  </categories>
+  <provides>
+    <binary>schreiber</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/ortic/schreiber/master/docs/screenshots/doc.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.1.0" date="2026-12-01"/>
+  </releases>
+</component>
